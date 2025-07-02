@@ -1,0 +1,368 @@
+# --- models\catalyst_model.py ---
+"""
+Model 层：负责
+1. 读取 CSV
+2. 将 SMILES 转成 (Morgan 指纹 + 分子描述符) 特征
+3. 训练 / 预测 XGBoost 回归模型
+4. 模型持久化
+
+⚠ 当前版本：
+- 仅支持固定 4 列反应条件：Ligand, Additive, Base, Aryl halide
+- 数据集需包含 "Output" 列作为产率 (label)
+- 无超参搜索、无不确定度估计、无并行特征提取
+"""
+
+from __future__ import annotations
+
+import os
+import joblib
+from pathlib import Path
+from typing import List, Tuple, Optional
+
+import numpy as np
+import pandas as pd
+import xgboost as xgb
+from rdkit import Chem
+from rdkit.Chem import AllChem, Descriptors
+from rdkit.ML.Descriptors import MoleculeDescriptors
+
+
+# ---------------- 全局常量 ---------------- #
+SMILES_COLUMNS = ["Ligand", "Additive", "Base", "Aryl halide"]
+LABEL_COLUMN = "Output"
+
+DESCRIPTOR_NAMES: List[str] = [name for name, _ in Descriptors._descList]
+
+
+def _calc_features_for_smiles(smiles: str,
+                              descriptor_calculator: MoleculeDescriptors
+                              ) -> List[float]:
+    """
+    给定一个 SMILES，返回 200 位 Morgan 指纹 + 全部分子描述符
+    如果 SMILES 无效，用 0 填充。
+    """
+    mol = Chem.MolFromSmiles(smiles)
+    if mol is None:
+        return [0] * (200 + len(DESCRIPTOR_NAMES))
+
+    fp_bits = list(AllChem.GetMorganFingerprintAsBitVect(mol, 2, nBits=200)
+                   .ToBitString())
+    fp = [int(b) for b in fp_bits]
+    descriptors = descriptor_calculator.CalcDescriptors(mol)
+    return fp + list(descriptors)
+
+
+def _calc_row_features(row: pd.Series,
+                       descriptor_calculator: MoleculeDescriptors
+                       ) -> List[float]:
+    """
+    对一行（一个反应条件）计算特征向量
+    """
+    features: List[float] = []
+    for col in SMILES_COLUMNS:
+        features.extend(_calc_features_for_smiles(row[col], descriptor_calculator))
+    return features
+
+
+# ---------------- CatalystModel ---------------- #
+class CatalystModel:
+    """
+    机器学习模型包装器
+    """
+    def __init__(self) -> None:
+        # RDKit 描述符计算器
+        self._descriptor_calc = MoleculeDescriptors.MolecularDescriptorCalculator(
+            DESCRIPTOR_NAMES
+        )
+
+        # 初始化 XGBoostRegressor
+        self.model = xgb.XGBRegressor(
+            n_estimators=600,
+            learning_rate=0.05,
+            max_depth=6,
+            subsample=0.9,
+            colsample_bytree=0.9,
+            random_state=42,
+            tree_method="gpu_hist",  # 若无 GPU 可改为 'auto'
+            n_jobs=-1,
+            objective="reg:squarederror",
+        )
+
+    # ---------- 核心接口 ---------- #
+    def load_csv_and_extract(
+        self,
+        csv_path: str,
+        smiles_columns: List[str] = SMILES_COLUMNS,
+        label_column: Optional[str] = LABEL_COLUMN,
+    ) -> Tuple[np.ndarray, Optional[np.ndarray], pd.DataFrame]:
+        """
+        读 CSV 并生成特征矩阵 X 与标签 y
+        """
+        df = pd.read_csv(csv_path)
+
+        # 基本检查
+        for col in smiles_columns:
+            if col not in df.columns:
+                raise ValueError(f"CSV 缺少列：{col}")
+        if label_column and label_column not in df.columns:
+            raise ValueError(f"CSV 缺少标签列：{label_column}")
+
+        # 特征提取
+        features = [
+            _calc_row_features(row, self._descriptor_calc)
+            for _, row in df.iterrows()
+        ]
+        X = np.asarray(features, dtype=np.float32)
+
+        y = None
+        if label_column:
+            y = df[label_column].values.astype(np.float32)
+
+        return X, y, df
+
+    def train_model(self, X: np.ndarray, y: np.ndarray) -> None:
+        """
+        训练模型；这里直接 fit 全量数据
+        """
+        if y is None:
+            raise ValueError("训练时 y 不能为空")
+        self.model.fit(X, y, verbose=False)
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        """
+        批量预测
+        """
+        return self.model.predict(X)
+
+    # ---------- 持久化 ---------- #
+    def save_model(self, path: os.PathLike) -> None:
+        joblib.dump(self.model, path)
+
+    def load_model(self, path: os.PathLike) -> None:
+        if not Path(path).exists():
+            raise FileNotFoundError(path)
+        self.model = joblib.load(path)
+
+
+# --- pakageCode.py ---
+#!/usr/bin/env python
+"""
+gather_code.py
+
+递归收集项目中的代码文件并合并到 all_code_snapshot.txt
+"""
+
+from pathlib import Path
+
+# === 可自定义参数 ===
+PROJECT_ROOT = Path(__file__).resolve().parent          # 项目根目录（脚本所在处）
+OUTPUT_FILE  = PROJECT_ROOT / "all_code_snapshot.txt"   # 合并输出路径
+CODE_EXTS    = {".py"}                                  # 需要提取的代码扩展名
+EXCLUDE_DIRS = {".git", ".vscode", "__pycache__", "data", "env", "venv"}  # 排除目录
+
+def is_code_file(path: Path) -> bool:
+    return path.suffix.lower() in CODE_EXTS
+
+def should_skip(path: Path) -> bool:
+    # 判断路径是否在排除目录中
+    parts = set(path.parts)
+    return bool(parts & EXCLUDE_DIRS)
+
+def gather_code(root: Path) -> None:
+    with OUTPUT_FILE.open("w", encoding="utf-8") as out:
+        for file in sorted(root.rglob("*")):
+            if file.is_file() and is_code_file(file) and not should_skip(file):
+                rel_path = file.relative_to(root)
+                out.write(f"# --- {rel_path} ---\n")
+                out.write(file.read_text(encoding="utf-8", errors="ignore"))
+                out.write("\n\n")
+    print(f"✅ 已合并代码至: {OUTPUT_FILE}")
+
+if __name__ == "__main__":
+    gather_code(PROJECT_ROOT)
+
+
+# --- viewmodels\main_viewmodel.py ---
+import os
+from pathlib import Path
+from typing import List
+
+from models.catalyst_model import CatalystModel
+
+
+class MainViewModel:
+    """
+    MVVM - ViewModel 层：
+    负责调度 Model，并把结果提供给 View。
+    不做任何重的计算和数据处理。
+    """
+
+    # 默认 CSV 列名，可根据需要修改或暴露成配置
+    DEFAULT_SMILES_COLS = ["Ligand", "Additive", "Base", "Aryl halide"]
+    LABEL_COL = "Output"
+
+    # 模型文件保存路径
+    MODEL_FILE = Path(__file__).resolve().parent.parent / "reactai_model.pkl"
+
+    def __init__(self) -> None:
+        # 持有唯一的 Model 实例
+        self.model = CatalystModel()
+
+        # 若存在已训练模型，则直接加载
+        if self.MODEL_FILE.exists():
+            try:
+                self.model.load_model(self.MODEL_FILE)
+            except Exception:
+                # 如果加载失败，可选择忽略并覆盖
+                pass
+
+    # ---------- 公共接口，供 View 调用 ---------- #
+    def train_from_csv(self, csv_path: str) -> None:
+        """
+        读取 CSV → 特征提取 → 训练模型 → 保存模型
+        """
+        X, y, _ = self.model.load_csv_and_extract(
+            csv_path,
+            smiles_columns=self.DEFAULT_SMILES_COLS,
+            label_column=self.LABEL_COL,
+        )
+
+        # 训练
+        self.model.train_model(X, y)
+
+        # 保存到磁盘，供下次直接使用
+        self.model.save_model(self.MODEL_FILE)
+
+    def predict_from_csv(self, csv_path: str) -> List[float]:
+        """
+        读取 CSV → 特征提取 → 加载/使用已训练模型 → 返回预测列表
+        """
+        # 若模型未加载，尝试载入
+        if not self.model or not hasattr(self.model, "model"):
+            self.model.load_model(self.MODEL_FILE)
+
+        X, _, _ = self.model.load_csv_and_extract(
+            csv_path,
+            smiles_columns=self.DEFAULT_SMILES_COLS,
+            label_column=None,  # 预测阶段无标签
+        )
+
+        preds = self.model.predict(X)
+        return preds.tolist()
+
+
+# --- views\main_view.py ---
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import tkinter as tk
+from tkinter import ttk, filedialog, messagebox
+
+from viewmodels.main_viewmodel import MainViewModel
+
+
+class MainView(tk.Tk):
+    """MVVM - View 层：仅负责界面呈现与事件响应"""
+
+    def __init__(self):
+        super().__init__()
+        self.title("ReactAI - Reaction Yield Predictor")
+        self.geometry("800x500")
+
+        # 绑定 ViewModel
+        self.vm = MainViewModel()
+
+        # ====== 1. 顶部按钮区 ======
+        btn_frame = ttk.Frame(self, padding=10)
+        btn_frame.pack(fill=tk.X)
+
+        self.train_path_var = tk.StringVar()
+        self.pred_path_var = tk.StringVar()
+
+        ttk.Button(btn_frame, text="选择训练 CSV",
+                   command=self._choose_train_file).grid(row=0, column=0, padx=5)
+        ttk.Entry(btn_frame, textvariable=self.train_path_var,
+                  width=45, state="readonly").grid(row=0, column=1, padx=5)
+
+        ttk.Button(btn_frame, text="开始训练",
+                   command=self._start_training).grid(row=0, column=2, padx=5)
+
+        ttk.Button(btn_frame, text="选择预测 CSV",
+                   command=self._choose_pred_file).grid(row=1, column=0, padx=5, pady=3)
+        ttk.Entry(btn_frame, textvariable=self.pred_path_var,
+                  width=45, state="readonly").grid(row=1, column=1, padx=5)
+        ttk.Button(btn_frame, text="开始预测",
+                   command=self._start_prediction).grid(row=1, column=2, padx=5)
+
+        # ====== 2. 状态显示 ======
+        self.status_var = tk.StringVar(value="欢迎使用 ReactAI")
+        ttk.Label(self, textvariable=self.status_var,
+                  foreground="blue").pack(anchor="w", padx=12, pady=4)
+
+        # ====== 3. 结果表格区 ======
+        self.tree = ttk.Treeview(self, columns=("idx", "pred"), show="headings")
+        self.tree.heading("idx", text="Index")
+        self.tree.heading("pred", text="Predicted Yield")
+        self.tree.column("idx", width=80, anchor="center")
+        self.tree.column("pred", width=120, anchor="center")
+        self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+
+    # ---------- 事件处理 ---------- #
+    def _choose_train_file(self):
+        path = filedialog.askopenfilename(filetypes=[("CSV Files", "*.csv")])
+        if path:
+            self.train_path_var.set(path)
+
+    def _choose_pred_file(self):
+        path = filedialog.askopenfilename(filetypes=[("CSV Files", "*.csv")])
+        if path:
+            self.pred_path_var.set(path)
+
+    def _start_training(self):
+        path = self.train_path_var.get()
+        if not path:
+            messagebox.showwarning("提示", "请先选择训练 CSV 文件")
+            return
+        try:
+            self.status_var.set("正在训练，请稍候…")
+            self.update_idletasks()
+
+            # 调用 ViewModel
+            self.vm.train_from_csv(path)
+
+            self.status_var.set("训练完成！模型已保存")
+            messagebox.showinfo("完成", "模型训练完成")
+        except Exception as e:
+            self.status_var.set("训练失败")
+            messagebox.showerror("错误", str(e))
+
+    def _start_prediction(self):
+        path = self.pred_path_var.get()
+        if not path:
+            messagebox.showwarning("提示", "请先选择预测 CSV 文件")
+            return
+        try:
+            self.status_var.set("预测中…")
+            self.update_idletasks()
+
+            preds = self.vm.predict_from_csv(path)
+
+            # 显示结果
+            for i in self.tree.get_children():
+                self.tree.delete(i)
+            for idx, y in enumerate(preds):
+                self.tree.insert("", "end", values=(idx, f"{y:.2f}%"))
+
+            self.status_var.set(f"预测完成，共 {len(preds)} 条")
+        except Exception as e:
+            self.status_var.set("预测失败")
+            messagebox.showerror("错误", str(e))
+
+
+# 仅供独立运行测试
+if __name__ == "__main__":
+    app = MainView()
+    app.mainloop()
+
+
