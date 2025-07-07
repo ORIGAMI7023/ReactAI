@@ -274,7 +274,7 @@ class MainView(tk.Tk):
         self.vm = MainViewModel()
 
         # ====== 1. 顶部按钮区 ======
-        btn_frame = ttk.Frame(self, padding=10)
+        btn_frame = ttk.Frame(self, padding=10) 
         btn_frame.pack(fill=tk.X)
 
         self.train_path_var = tk.StringVar()
