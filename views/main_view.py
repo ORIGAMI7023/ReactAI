@@ -171,9 +171,3 @@ class MainView(tk.Tk):
         # 选中新模型，并刷新按钮状态
         self.model_var.set(path)
         self._toggle_predict_btn()
-
-
-# 仅供独立运行测试
-if __name__ == "__main__":
-    app = MainView()
-    app.mainloop()
