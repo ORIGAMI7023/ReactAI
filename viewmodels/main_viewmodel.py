@@ -32,35 +32,14 @@ class MainViewModel:
                 pass
 
     # ---------- 公共接口，供 View 调用 ---------- #
-    def train_from_csv(self, csv_path: str) -> None:
-        """
-        读取 CSV → 特征提取 → 训练模型 → 保存模型
-        """
-        X, y, _ = self.model.load_csv_and_extract(
-            csv_path,
-            smiles_columns=self.DEFAULT_SMILES_COLS,
-            label_column=self.LABEL_COL,
-        )
-
-        # 训练
+    def train_from_csv(self, csv_path: str, use_multiproc: bool = False) -> None:
+        X, y, _ = self.model.load_csv_and_extract(csv_path, use_multiproc=use_multiproc)
         self.model.train_model(X, y)
-
-        # 保存到磁盘，供下次直接使用
         self.model.save_model(self.MODEL_FILE)
 
-    def predict_from_csv(self, csv_path: str) -> List[float]:
-        """
-        读取 CSV → 特征提取 → 加载/使用已训练模型 → 返回预测列表
-        """
-        # 若模型未加载，尝试载入
-        if not self.model or not hasattr(self.model, "model"):
+    def predict_from_csv(self, csv_path: str) -> list[float]:
+        if not hasattr(self.model, "model"):
             self.model.load_model(self.MODEL_FILE)
-
-        X, _, _ = self.model.load_csv_and_extract(
-            csv_path,
-            smiles_columns=self.DEFAULT_SMILES_COLS,
-            label_column=None,  # 预测阶段无标签
-        )
-
+        X, _, _ = self.model.load_csv_and_extract(csv_path, label_column=None)
         preds = self.model.predict(X)
         return preds.tolist()

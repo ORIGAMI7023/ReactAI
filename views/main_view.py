@@ -23,6 +23,14 @@ class MainView(tk.Tk):
         btn_frame = ttk.Frame(self, padding=10) 
         btn_frame.pack(fill=tk.X)
 
+        # 是否启用多进程按钮
+        self.use_mp_var = tk.BooleanVar(value=False)
+        ttk.Checkbutton(btn_frame, text="多进程加速",
+                        variable=self.use_mp_var).grid(
+            row=0, column=3, padx=5)
+        # 默认启用
+        self.use_mp_var.set(True)                
+
         self.train_path_var = tk.StringVar()
         self.pred_path_var = tk.StringVar()
 
@@ -75,7 +83,7 @@ class MainView(tk.Tk):
             self.update_idletasks()
 
             # 调用 ViewModel
-            self.vm.train_from_csv(path)
+            self.vm.train_from_csv(path, self.use_mp_var.get())
 
             self.status_var.set("训练完成！模型已保存")
             messagebox.showinfo("完成", "模型训练完成")
