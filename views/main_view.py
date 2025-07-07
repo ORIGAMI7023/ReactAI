@@ -63,6 +63,9 @@ class MainView(tk.Tk):
                                         command=self._start_prediction,
                                         state=tk.DISABLED)
         self.predict_button.grid(row=1, column=2, padx=5)
+        
+        ttk.Button(btn_frame, text="加载模型文件",
+           command=self._choose_model_file).grid(row=2, column=2, padx=5)
 
         # ====== 2. 状态显示 ======
         self.status_var = tk.StringVar(value="欢迎使用 ReactAI")
@@ -151,6 +154,23 @@ class MainView(tk.Tk):
     def _toggle_predict_btn(self):
         enable = bool(self.model_var.get()) and bool(self.pred_path_var.get())
         self.predict_button.config(state=tk.NORMAL if enable else tk.DISABLED)
+
+    def _choose_model_file(self):
+        path = filedialog.askopenfilename(
+            title="选择已训练模型文件",
+            filetypes=[("Model files", "*.pkl"), ("All files", "*.*")]
+        )
+        if not path:
+            return
+
+        # 若路径未在列表，插入到 ViewModel 的缓存并刷新下拉框
+        if path not in self.vm.list_models():
+            self.vm.list_models().append(path)          # 直接更新缓存
+            self.model_combo["values"] = self.vm.list_models()
+
+        # 选中新模型，并刷新按钮状态
+        self.model_var.set(path)
+        self._toggle_predict_btn()
 
 
 # 仅供独立运行测试
