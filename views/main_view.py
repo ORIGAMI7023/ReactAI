@@ -48,6 +48,21 @@ class MainView(tk.Tk):
                   width=45, state="readonly").grid(row=1, column=1, padx=5)
         ttk.Button(btn_frame, text="开始预测",
                    command=self._start_prediction).grid(row=1, column=2, padx=5)
+        
+        # 预测模型选择下拉框
+        self.model_var = tk.StringVar()
+        self.model_combo = ttk.Combobox(btn_frame, textvariable=self.model_var,
+                                        state="readonly", width=45)
+        self.model_combo.grid(row=2, column=1, padx=5, pady=3)
+        self.model_combo.bind("<<ComboboxSelected>>",
+                            lambda e: self._toggle_predict_btn())
+        ttk.Label(btn_frame, text="选择模型").grid(row=2, column=0, padx=5)
+
+        # 修改预测按钮：初始禁用
+        self.predict_button = ttk.Button(btn_frame, text="开始预测",
+                                        command=self._start_prediction,
+                                        state=tk.DISABLED)
+        self.predict_button.grid(row=1, column=2, padx=5)
 
         # ====== 2. 状态显示 ======
         self.status_var = tk.StringVar(value="欢迎使用 ReactAI")
@@ -61,6 +76,8 @@ class MainView(tk.Tk):
         self.tree.column("idx", width=80, anchor="center")
         self.tree.column("pred", width=120, anchor="center")
         self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+        
+        self._refresh_model_list()
 
     # ---------- 事件处理 ---------- #
     def _choose_train_file(self):
@@ -72,6 +89,7 @@ class MainView(tk.Tk):
         path = filedialog.askopenfilename(filetypes=[("CSV Files", "*.csv")])
         if path:
             self.pred_path_var.set(path)
+            self._toggle_predict_btn()
 
     def _start_training(self):
         path = self.train_path_var.get()
@@ -82,8 +100,14 @@ class MainView(tk.Tk):
             self.status_var.set("正在训练，请稍候…")
             self.update_idletasks()
 
-            # 调用 ViewModel
-            self.vm.train_from_csv(path, self.use_mp_var.get())
+            # ① 调用 ViewModel，返回新模型完整路径
+            model_path = self.vm.train_from_csv(
+                path,
+                use_multiproc=self.use_mp_var.get()
+            )
+
+            # ② 刷新下拉框并默认选中新模型
+            self._refresh_model_list(select_path=model_path)
 
             self.status_var.set("训练完成！模型已保存")
             messagebox.showinfo("完成", "模型训练完成")
@@ -92,19 +116,23 @@ class MainView(tk.Tk):
             messagebox.showerror("错误", str(e))
 
     def _start_prediction(self):
-        path = self.pred_path_var.get()
-        if not path:
+        csv_path = self.pred_path_var.get()
+        model_path = self.model_var.get()      # << 从下拉框取得选中模型
+        if not csv_path:
             messagebox.showwarning("提示", "请先选择预测 CSV 文件")
+            return
+        if not model_path:
+            messagebox.showwarning("提示", "请先选择要使用的模型")
             return
         try:
             self.status_var.set("预测中…")
             self.update_idletasks()
 
-            preds = self.vm.predict_from_csv(path)
+            # ③ 传入显式 model_path
+            preds = self.vm.predict_from_csv(csv_path, model_path)
 
             # 显示结果
-            for i in self.tree.get_children():
-                self.tree.delete(i)
+            self.tree.delete(*self.tree.get_children())
             for idx, y in enumerate(preds):
                 self.tree.insert("", "end", values=(idx, f"{y:.2f}%"))
 
@@ -112,6 +140,17 @@ class MainView(tk.Tk):
         except Exception as e:
             self.status_var.set("预测失败")
             messagebox.showerror("错误", str(e))
+
+    def _refresh_model_list(self, select_path: str | None = None):
+        models = self.vm.list_models()
+        self.model_combo["values"] = models
+        if select_path:
+            self.model_var.set(select_path)
+        self._toggle_predict_btn()
+
+    def _toggle_predict_btn(self):
+        enable = bool(self.model_var.get()) and bool(self.pred_path_var.get())
+        self.predict_button.config(state=tk.NORMAL if enable else tk.DISABLED)
 
 
 # 仅供独立运行测试
