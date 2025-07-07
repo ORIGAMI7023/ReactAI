@@ -1,4 +1,4 @@
-Reactant_1_Name,Reactant_2_Name,Ligand_Short_Hand,Reagent_1_Short_Hand,Solvent_1_Short_Hand,Product_Yield_PCT_Area_UV
+Reactant_1_Name,Reactant_2_Name,Ligand_Short_Hand,Reagent_1_Short_Hand,Solvent_1_Short_Hand,yield
 Clc1ccc2ncccc2c1," OBO",CC(C)(C)P(C(C)(C)C)C(C)(C)C,[OH-].[Na+],CC#N,4.76
 Clc1ccc2ncccc2c1," OBO",CC(C)c1cc(C(C)C)c(c(c1)C(C)C)c2ccccc2P(C3CCCCC3)C4CCCCC4,[OH-].[Na+],CC#N,93.67
 Clc1ccc2ncccc2c1," OBO",None,[Na+].OC([O-])=O,CC#N,10.99

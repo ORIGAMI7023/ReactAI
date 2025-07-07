@@ -221,11 +221,11 @@ if __name__ == "__main__":
 
 # --- viewmodels\main_viewmodel.py ---
 import os
+import numpy as np
 from pathlib import Path
 from typing import List
 
 from models.catalyst_model import CatalystModel
-
 
 class MainViewModel:
     """
@@ -242,29 +242,37 @@ class MainViewModel:
     MODEL_FILE = Path(__file__).resolve().parent.parent / "reactai_model.pkl"
 
     def __init__(self) -> None:
-        # 持有唯一的 Model 实例
         self.model = CatalystModel()
-
-        # 若存在已训练模型，则直接加载
-        if self.MODEL_FILE.exists():
-            try:
-                self.model.load_model(self.MODEL_FILE)
-            except Exception:
-                # 如果加载失败，可选择忽略并覆盖
-                pass
+        self._model_paths: list[str] = [] # 缓存可用模型列表
 
     # ---------- 公共接口，供 View 调用 ---------- #
-    def train_from_csv(self, csv_path: str, use_multiproc: bool = False) -> None:
-        X, y, _ = self.model.load_csv_and_extract(csv_path, use_multiproc=use_multiproc)
+    
+    # ---------- 训练 ----------
+    def train_from_csv(self, csv_path: str, use_multiproc: bool = False) -> str:
+        """训练并保存模型；返回保存路径"""
+        X, y, _ = self.model.load_csv_and_extract(csv_path,
+                                                  use_multiproc=use_multiproc)
         self.model.train_model(X, y)
-        self.model.save_model(self.MODEL_FILE)
 
-    def predict_from_csv(self, csv_path: str) -> list[float]:
-        if not hasattr(self.model, "model"):
-            self.model.load_model(self.MODEL_FILE)
+        csv_path = Path(csv_path)
+        model_path = csv_path.with_suffix("").with_name(
+            csv_path.stem + "_model.pkl")
+        self.model.save_model(model_path)
+
+        if str(model_path) not in self._model_paths:
+            self._model_paths.append(str(model_path))
+        return str(model_path)
+
+    # ---------- 预测 ----------
+    def predict_from_csv(self, csv_path: str, model_path: str) -> list[float]:
+        self.model.load_model(model_path)
         X, _, _ = self.model.load_csv_and_extract(csv_path, label_column=None)
         preds = self.model.predict(X)
         return preds.tolist()
+
+    # ---------- 模型列表 ----------
+    def list_models(self) -> list[str]:
+        return self._model_paths
 
 
 # --- views\main_view.py ---
@@ -318,6 +326,24 @@ class MainView(tk.Tk):
                   width=45, state="readonly").grid(row=1, column=1, padx=5)
         ttk.Button(btn_frame, text="开始预测",
                    command=self._start_prediction).grid(row=1, column=2, padx=5)
+        
+        # 预测模型选择下拉框
+        self.model_var = tk.StringVar()
+        self.model_combo = ttk.Combobox(btn_frame, textvariable=self.model_var,
+                                        state="readonly", width=45)
+        self.model_combo.grid(row=2, column=1, padx=5, pady=3)
+        self.model_combo.bind("<<ComboboxSelected>>",
+                            lambda e: self._toggle_predict_btn())
+        ttk.Label(btn_frame, text="选择模型").grid(row=2, column=0, padx=5)
+
+        # 修改预测按钮：初始禁用
+        self.predict_button = ttk.Button(btn_frame, text="开始预测",
+                                        command=self._start_prediction,
+                                        state=tk.DISABLED)
+        self.predict_button.grid(row=1, column=2, padx=5)
+        
+        ttk.Button(btn_frame, text="加载模型文件",
+           command=self._choose_model_file).grid(row=2, column=2, padx=5)
 
         # ====== 2. 状态显示 ======
         self.status_var = tk.StringVar(value="欢迎使用 ReactAI")
@@ -331,6 +357,8 @@ class MainView(tk.Tk):
         self.tree.column("idx", width=80, anchor="center")
         self.tree.column("pred", width=120, anchor="center")
         self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
+        
+        self._refresh_model_list()
 
     # ---------- 事件处理 ---------- #
     def _choose_train_file(self):
@@ -342,6 +370,7 @@ class MainView(tk.Tk):
         path = filedialog.askopenfilename(filetypes=[("CSV Files", "*.csv")])
         if path:
             self.pred_path_var.set(path)
+            self._toggle_predict_btn()
 
     def _start_training(self):
         path = self.train_path_var.get()
@@ -352,8 +381,14 @@ class MainView(tk.Tk):
             self.status_var.set("正在训练，请稍候…")
             self.update_idletasks()
 
-            # 调用 ViewModel
-            self.vm.train_from_csv(path, self.use_mp_var.get())
+            # ① 调用 ViewModel，返回新模型完整路径
+            model_path = self.vm.train_from_csv(
+                path,
+                use_multiproc=self.use_mp_var.get()
+            )
+
+            # ② 刷新下拉框并默认选中新模型
+            self._refresh_model_list(select_path=model_path)
 
             self.status_var.set("训练完成！模型已保存")
             messagebox.showinfo("完成", "模型训练完成")
@@ -362,19 +397,23 @@ class MainView(tk.Tk):
             messagebox.showerror("错误", str(e))
 
     def _start_prediction(self):
-        path = self.pred_path_var.get()
-        if not path:
+        csv_path = self.pred_path_var.get()
+        model_path = self.model_var.get()      # << 从下拉框取得选中模型
+        if not csv_path:
             messagebox.showwarning("提示", "请先选择预测 CSV 文件")
+            return
+        if not model_path:
+            messagebox.showwarning("提示", "请先选择要使用的模型")
             return
         try:
             self.status_var.set("预测中…")
             self.update_idletasks()
 
-            preds = self.vm.predict_from_csv(path)
+            # ③ 传入显式 model_path
+            preds = self.vm.predict_from_csv(csv_path, model_path)
 
             # 显示结果
-            for i in self.tree.get_children():
-                self.tree.delete(i)
+            self.tree.delete(*self.tree.get_children())
             for idx, y in enumerate(preds):
                 self.tree.insert("", "end", values=(idx, f"{y:.2f}%"))
 
@@ -382,6 +421,34 @@ class MainView(tk.Tk):
         except Exception as e:
             self.status_var.set("预测失败")
             messagebox.showerror("错误", str(e))
+
+    def _refresh_model_list(self, select_path: str | None = None):
+        models = self.vm.list_models()
+        self.model_combo["values"] = models
+        if select_path:
+            self.model_var.set(select_path)
+        self._toggle_predict_btn()
+
+    def _toggle_predict_btn(self):
+        enable = bool(self.model_var.get()) and bool(self.pred_path_var.get())
+        self.predict_button.config(state=tk.NORMAL if enable else tk.DISABLED)
+
+    def _choose_model_file(self):
+        path = filedialog.askopenfilename(
+            title="选择已训练模型文件",
+            filetypes=[("Model files", "*.pkl"), ("All files", "*.*")]
+        )
+        if not path:
+            return
+
+        # 若路径未在列表，插入到 ViewModel 的缓存并刷新下拉框
+        if path not in self.vm.list_models():
+            self.vm.list_models().append(path)          # 直接更新缓存
+            self.model_combo["values"] = self.vm.list_models()
+
+        # 选中新模型，并刷新按钮状态
+        self.model_var.set(path)
+        self._toggle_predict_btn()
 
 
 # 仅供独立运行测试
