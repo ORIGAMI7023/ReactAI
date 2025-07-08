@@ -1,7 +1,7 @@
 import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+import threading, queue
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
@@ -81,6 +81,9 @@ class MainView(tk.Tk):
         self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
         
         self._refresh_model_list()
+        
+        self.msg_q = queue.Queue()
+        self.after(100, self._poll_queue)
 
     # ---------- 事件处理 ---------- #
     def _choose_train_file(self):
@@ -95,28 +98,44 @@ class MainView(tk.Tk):
             self._toggle_predict_btn()
 
     def _start_training(self):
-        path = self.train_path_var.get()
-        if not path:
-            messagebox.showwarning("提示", "请先选择训练 CSV 文件")
-            return
-        try:
+            path = self.train_path_var.get()
+            if not path:
+                messagebox.showwarning("提示", "请先选择训练 CSV 文件")
+                return
             self.status_var.set("正在训练，请稍候…")
             self.update_idletasks()
-
-            # ① 调用 ViewModel，返回新模型完整路径
-            model_path = self.vm.train_from_csv(
-                path,
-                use_multiproc=self.use_mp_var.get()
-            )
-
-            # ② 刷新下拉框并默认选中新模型
-            self._refresh_model_list(select_path=model_path)
-
-            self.status_var.set("训练完成！模型已保存")
-            messagebox.showinfo("完成", "模型训练完成")
+            self.use_controls(False)# 训练期间禁用按钮
+            # 在后台线程跑真正的训练逻辑
+            threading.Thread(
+                target=self._train_job,
+                args=(path, self.use_mp_var.get()),
+                daemon=True).start()
+            
+    def _train_job(self, csv_path: str, use_mp: bool):
+        """后台线程：耗时训练 → 把结果写入队列"""
+        try:
+            model_path = self.vm.train_from_csv(csv_path, use_multiproc=use_mp)
+            self.msg_q.put(("OK", model_path))
         except Exception as e:
-            self.status_var.set("训练失败")
-            messagebox.showerror("错误", str(e))
+            self.msg_q.put(("ERR", str(e)))
+
+    def _poll_queue(self):
+        """主线程：定时检查后台消息"""
+        try:
+            flag, payload = self.msg_q.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            if flag == "OK":
+                self._refresh_model_list(select_path=payload)
+                self.status_var.set("训练完成！模型已保存")
+                messagebox.showinfo("完成", "模型训练完成")
+            else:
+                self.status_var.set("训练失败")
+                messagebox.showerror("错误", payload)
+            self.use_controls(True)          # 恢复按钮可用
+        finally:
+            self.after(100, self._poll_queue)  # 继续定时轮询
 
     def _start_prediction(self):
         csv_path = self.pred_path_var.get()
@@ -171,3 +190,12 @@ class MainView(tk.Tk):
         # 选中新模型，并刷新按钮状态
         self.model_var.set(path)
         self._toggle_predict_btn()
+        
+    def use_controls(self, enable: bool):
+        """统一开启 / 关闭 顶部按钮"""
+        state = tk.NORMAL if enable else tk.DISABLED
+        for child in self.children.values():
+            if isinstance(child, ttk.Frame):
+                for widget in child.winfo_children():
+                    if isinstance(widget, ttk.Button):
+                        widget.configure(state=state)
