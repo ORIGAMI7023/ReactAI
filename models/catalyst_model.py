@@ -1,23 +1,9 @@
-"""
-Model 层：负责
-1. 读取 CSV
-2. 将 SMILES 转成 (Morgan 指纹 + 分子描述符) 特征
-3. 训练 / 预测 XGBoost 回归模型
-4. 模型持久化
-
-⚠ 当前版本：
-- 仅支持固定 4 列反应条件：Ligand, Additive, Base, Aryl halide
-- 数据集需包含 "Output" 列作为产率 (label)
-- 无超参搜索、无不确定度估计、无并行特征提取
-"""
 
 from __future__ import annotations
-
 import os
-import re
 import joblib
 from pathlib import Path
-from typing import List, Tuple, Optional
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
@@ -27,6 +13,13 @@ from rdkit.Chem import AllChem, Descriptors
 from rdkit.ML.Descriptors import MoleculeDescriptors
 from concurrent.futures import ProcessPoolExecutor
 
+"""
+Model 层：负责
+1. 读取 CSV
+2. 将 SMILES 转成 (Morgan 指纹 + 分子描述符) 特征
+3. 训练 / 预测 XGBoost 回归模型
+4. 模型持久化
+"""
 
 DESCRIPTOR_NAMES: List[str] = [name for name, _ in Descriptors._descList]
 
@@ -84,10 +77,9 @@ def _calc_row_features(row: pd.Series,
     return feats
 
 
-# ---------------- CatalystModel ---------------- #
 class CatalystModel:
     """
-    机器学习模型包装器
+    机器学习模型封装
     """
     def __init__(self) -> None:
         # RDKit 描述符计算器
@@ -170,7 +162,7 @@ class CatalystModel:
         """
         return self.model.predict(X)
 
-    # ---------- 持久化 ---------- #
+    # ---------- 模型文件管理 ---------- #
     def save_model(self, path: os.PathLike) -> None:
         joblib.dump(self.model, path)
 

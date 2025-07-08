@@ -1,10 +1,10 @@
 import sys
 import os
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import threading, queue
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from viewmodels.main_viewmodel import MainViewModel
 
 
@@ -139,7 +139,7 @@ class MainView(tk.Tk):
 
     def _start_prediction(self):
         csv_path = self.pred_path_var.get()
-        model_path = self.model_var.get()      # << 从下拉框取得选中模型
+        model_path = self.model_var.get()      # 从下拉框取得选中模型
         if not csv_path:
             messagebox.showwarning("提示", "请先选择预测 CSV 文件")
             return
@@ -150,7 +150,7 @@ class MainView(tk.Tk):
             self.status_var.set("预测中…")
             self.update_idletasks()
 
-            # ③ 传入显式 model_path
+            # 传入显式 model_path
             preds = self.vm.predict_from_csv(csv_path, model_path)
 
             # 显示结果
