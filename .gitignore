@@ -29,3 +29,8 @@ Thumbs.db
 # 临时文件
 *.tmp
 *.bak
+
+# 打包
+build/
+main.spec
+打包exe.txt

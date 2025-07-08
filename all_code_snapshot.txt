@@ -1,3 +1,16 @@
+# --- build\main.build\scons-debug.py ---
+# -*- coding: utf-8 -*-
+
+import sys
+import os
+import subprocess
+
+exit_code = subprocess.call(
+    ['C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe', '-W', 'ignore', 'C:\\Users\\ADMINI~1\\AppData\\Local\\Programs\\Python\\PYTHON~1\\Lib\\SITE-P~1\\nuitka\\build\\INLINE~1\\bin\\scons.py', '--quiet', '-f', 'C:\\Users\\ADMINI~1\\AppData\\Local\\Programs\\Python\\PYTHON~1\\Lib\\SITE-P~1\\nuitka\\build\\BACKEN~1.SCO', '--jobs', '32', '--warn=no-deprecated', '--no-site-dir', 'nuitka_src=C:\\Users\\ADMINI~1\\AppData\\Local\\Programs\\Python\\PYTHON~1\\Lib\\SITE-P~1\\nuitka\\build', 'python_version=3.11', 'python_prefix=C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311', 'experimental=', 'debug_modes=', 'deployment=false', 'no_deployment=', 'console_mode=disable', 'noelf_mode=true', 'cpp_defines=_NUITKA_PLUGIN_MULTIPROCESSING_ENABLED=1', 'target_arch=x86_64', 'module_mode=false', 'dll_mode=false', 'exe_mode=true', 'standalone_mode=true', 'gil_mode=true', 'source_dir=.', 'nuitka_python=false', 'debug_mode=false', 'debugger_mode=false', 'python_debug=false', 'full_compat=false', 'trace_mode=false', 'file_reference_mode=runtime', 'compiled_module_count=1517', 'result_exe=D:\\PROGRA~1\\Python\\ReactAI\\build\\MAIN~1.DIS\\main.exe', 'frozen_modules=153', 'python_sysflag_no_site=true'],
+    env={'3DVPATH': 'C:\\AMD\\Chipset_Software\\Binaries\\3D_V-Cache_Performance_Optimizer_Driver\\','ACSETUPSVCPORT': '23210','ACSVCPORT': '17532','ALLUSERSPROFILE': 'C:\\ProgramData','AMDRMPATH': 'C:\\Program Files\\AMD\\RyzenMaster\\','APPDATA': 'C:\\Users\\Administrator\\AppData\\Roaming','COMMONPROGRAMFILES': 'C:\\Program Files\\Common Files','COMMONPROGRAMFILES(X86)': 'C:\\Program Files (x86)\\Common Files','COMMONPROGRAMW6432': 'C:\\Program Files\\Common Files','COMPUTERNAME': 'ORIGAMI-DESKTOP','COMSPEC': 'C:\\WINDOWS\\system32\\cmd.exe','DRIVERDATA': 'C:\\Windows\\System32\\Drivers\\DriverData','HOMEDRIVE': 'C:','HOMEPATH': '\\Users\\Administrator','LAMMPSHOME': 'D:\\Software\\LAMMPS 64-bit 21Nov2023-MSMPI','LAMMPS_PLUGIN_PATH': 'D:\\Software\\LAMMPS 64-bit 21Nov2023-MSMPI\\plugins','LAMMPS_POTENTIALS': 'D:\\Software\\LAMMPS 64-bit 21Nov2023-MSMPI\\Potentials','LOCALAPPDATA': 'C:\\Users\\Administrator\\AppData\\Local','LOGONSERVER': '\\\\ORIGAMI-DESKTOP','MSI2LMP_LIBRARY': 'D:\\Software\\LAMMPS 64-bit 21Nov2023-MSMPI\\frc_files','MSMPI_BENCHMARKS': 'C:\\Program Files\\Microsoft MPI\\Benchmarks\\','MSMPI_BIN': 'C:\\Program Files\\Microsoft MPI\\Bin\\','MSMPI_INC': 'C:\\Program Files (x86)\\Microsoft SDKs\\MPI\\Include\\','MSMPI_LIB32': 'C:\\Program Files (x86)\\Microsoft SDKs\\MPI\\Lib\\x86\\','MSMPI_LIB64': 'C:\\Program Files (x86)\\Microsoft SDKs\\MPI\\Lib\\x64\\','NUMBER_OF_PROCESSORS': '32','ONEDRIVE': 'C:\\Users\\Administrator\\OneDrive','ONEDRIVECONSUMER': 'C:\\Users\\Administrator\\OneDrive','OS': 'Windows_NT','PATH': 'C:\\Program Files\\Common Files\\Oracle\\Java\\javapath;D:\\Software\\VMware\\VMware Workstation\\bin\\;C:\\Program Files\\Microsoft MPI\\Bin\\;C:\\WINDOWS\\system32;C:\\WINDOWS;C:\\WINDOWS\\System32\\Wbem;C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\;C:\\WINDOWS\\System32\\OpenSSH\\;C:\\Program Files\\dotnet\\;D:\\Software\\Avogadro\\bin;D:\\Software\\MATLAB\\R2022a\\runtime\\win64;D:\\Software\\MATLAB\\R2022a\\bin;C:\\Program Files\\Microsoft SQL Server\\150\\Tools\\Binn\\;C:\\Program Files\\Microsoft SQL Server\\Client SDK\\ODBC\\170\\Tools\\Binn\\;C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance Toolkit\\;C:\\Program Files\\Git\\cmd;C:\\Program Files\\Docker\\Docker\\resources\\bin;C:\\Program Files\\NVIDIA Corporation\\NVIDIA App\\NvDLISR;C:\\Program Files (x86)\\NVIDIA Corporation\\PhysX\\Common;C:\\Users\\Administrator\\AppData\\Local\\Programs\\Ollama;C:\\Users\\Administrator\\AppData\\Local\\Programs\\Microsoft VS Code\\bin;D:\\Software\\LAMMPS 64-bit 21Nov2023-MSMPI\\bin;C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311;C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\Scripts;C:\\Users\\Administrator\\.dotnet\\tools;C:\\Users\\Administrator\\AppData\\Local\\GitHubDesktop\\bin;C:\\Program Files\\Git\\cmd;D:\\Software\\#PortableTools\\scrcpy-win64-v2.4\\;','PATHEXT': '.COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC;.CPL','PLUMED_ROOT': 'D:\\Software\\LAMMPS 64-bit 21Nov2023-MSMPI','PROCESSOR_ARCHITECTURE': 'AMD64','PROCESSOR_IDENTIFIER': 'AMD64 Family 25 Model 97 Stepping 2, AuthenticAMD','PROCESSOR_LEVEL': '25','PROCESSOR_REVISION': '6102','PROGRAMDATA': 'C:\\ProgramData','PROGRAMFILES': 'C:\\Program Files','PROGRAMFILES(X86)': 'C:\\Program Files (x86)','PROGRAMW6432': 'C:\\Program Files','PROMPT': '$P$G','PSMODULEPATH': 'C:\\Users\\Administrator\\Documents\\WindowsPowerShell\\Modules;C:\\Program Files\\WindowsPowerShell\\Modules;C:\\WINDOWS\\system32\\WindowsPowerShell\\v1.0\\Modules','PUBLIC': 'C:\\Users\\Public','PYTHONHASHSEED': '0','RLSSVCPORT': '22112','SESSIONNAME': 'Console','SYSTEMDRIVE': 'C:','SYSTEMROOT': 'C:\\WINDOWS','TEMP': 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp','TMP': 'C:\\Users\\ADMINI~1\\AppData\\Local\\Temp','USERDOMAIN': 'ORIGAMI-DESKTOP','USERDOMAIN_ROAMINGPROFILE': 'ORIGAMI-DESKTOP','USERNAME': 'ORIGAMI','USERPROFILE': 'C:\\Users\\Administrator','WINDIR': 'C:\\WINDOWS','WT_PROFILE_ID': '{61c54bbd-c2c6-5271-96e7-009a87ff44bf}','WT_SESSION': '11751790-c6ca-44f8-8a72-a7a9b683d5dc','NUITKA_PYTHON_EXE_PATH': 'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\python.exe','NUITKA_PACKAGE_DIR': 'C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\nuitka','NUITKA_CACHE_DIR_DOWNLOADS': 'C:\\Users\\ADMINI~1\\AppData\\Local\\Nuitka\\Nuitka\\Cache\\DOWNLO~1','_NUITKA_BUILD_DEFINITIONS_CATALOG': '_NUITKA_BUILD_DEFINITIONS_CATALOG','NUITKA_QUIET': '0'},
+    shell=False
+)
+
 # --- main.py ---
 import views.main_view as main_view
 
@@ -6,26 +19,12 @@ if __name__ == "__main__":
     app.mainloop()
 
 # --- models\catalyst_model.py ---
-"""
-Model 层：负责
-1. 读取 CSV
-2. 将 SMILES 转成 (Morgan 指纹 + 分子描述符) 特征
-3. 训练 / 预测 XGBoost 回归模型
-4. 模型持久化
-
-⚠ 当前版本：
-- 仅支持固定 4 列反应条件：Ligand, Additive, Base, Aryl halide
-- 数据集需包含 "Output" 列作为产率 (label)
-- 无超参搜索、无不确定度估计、无并行特征提取
-"""
 
 from __future__ import annotations
-
 import os
-import re
 import joblib
 from pathlib import Path
-from typing import List, Tuple, Optional
+from typing import List, Optional
 
 import numpy as np
 import pandas as pd
@@ -35,6 +34,13 @@ from rdkit.Chem import AllChem, Descriptors
 from rdkit.ML.Descriptors import MoleculeDescriptors
 from concurrent.futures import ProcessPoolExecutor
 
+"""
+Model 层：负责
+1. 读取 CSV
+2. 将 SMILES 转成 (Morgan 指纹 + 分子描述符) 特征
+3. 训练 / 预测 XGBoost 回归模型
+4. 模型持久化
+"""
 
 DESCRIPTOR_NAMES: List[str] = [name for name, _ in Descriptors._descList]
 
@@ -92,10 +98,9 @@ def _calc_row_features(row: pd.Series,
     return feats
 
 
-# ---------------- CatalystModel ---------------- #
 class CatalystModel:
     """
-    机器学习模型包装器
+    机器学习模型封装
     """
     def __init__(self) -> None:
         # RDKit 描述符计算器
@@ -178,7 +183,7 @@ class CatalystModel:
         """
         return self.model.predict(X)
 
-    # ---------- 持久化 ---------- #
+    # ---------- 模型文件管理 ---------- #
     def save_model(self, path: os.PathLike) -> None:
         joblib.dump(self.model, path)
 
@@ -227,24 +232,16 @@ if __name__ == "__main__":
 
 
 # --- viewmodels\main_viewmodel.py ---
-import os
-import numpy as np
 from pathlib import Path
-from typing import List
-
 from models.catalyst_model import CatalystModel
 
 class MainViewModel:
     """
-    MVVM - ViewModel 层：
+    ViewModel 层：
     负责调度 Model，并把结果提供给 View。
     不做任何重的计算和数据处理。
     """
-
-    # 默认 CSV 列名，可根据需要修改或暴露成配置
-    DEFAULT_SMILES_COLS = ["Ligand", "Additive", "Base", "Aryl halide"]
-    LABEL_COL = "Output"
-
+    
     # 模型文件保存路径
     MODEL_FILE = Path(__file__).resolve().parent.parent / "reactai_model.pkl"
 
@@ -285,11 +282,11 @@ class MainViewModel:
 # --- views\main_view.py ---
 import sys
 import os
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
+import threading, queue
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from viewmodels.main_viewmodel import MainViewModel
 
 
@@ -366,6 +363,9 @@ class MainView(tk.Tk):
         self.tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
         
         self._refresh_model_list()
+        
+        self.msg_q = queue.Queue()
+        self.after(100, self._poll_queue)
 
     # ---------- 事件处理 ---------- #
     def _choose_train_file(self):
@@ -380,32 +380,48 @@ class MainView(tk.Tk):
             self._toggle_predict_btn()
 
     def _start_training(self):
-        path = self.train_path_var.get()
-        if not path:
-            messagebox.showwarning("提示", "请先选择训练 CSV 文件")
-            return
-        try:
+            path = self.train_path_var.get()
+            if not path:
+                messagebox.showwarning("提示", "请先选择训练 CSV 文件")
+                return
             self.status_var.set("正在训练，请稍候…")
             self.update_idletasks()
-
-            # ① 调用 ViewModel，返回新模型完整路径
-            model_path = self.vm.train_from_csv(
-                path,
-                use_multiproc=self.use_mp_var.get()
-            )
-
-            # ② 刷新下拉框并默认选中新模型
-            self._refresh_model_list(select_path=model_path)
-
-            self.status_var.set("训练完成！模型已保存")
-            messagebox.showinfo("完成", "模型训练完成")
+            self.use_controls(False)# 训练期间禁用按钮
+            # 在后台线程跑真正的训练逻辑
+            threading.Thread(
+                target=self._train_job,
+                args=(path, self.use_mp_var.get()),
+                daemon=True).start()
+            
+    def _train_job(self, csv_path: str, use_mp: bool):
+        """后台线程：耗时训练 → 把结果写入队列"""
+        try:
+            model_path = self.vm.train_from_csv(csv_path, use_multiproc=use_mp)
+            self.msg_q.put(("OK", model_path))
         except Exception as e:
-            self.status_var.set("训练失败")
-            messagebox.showerror("错误", str(e))
+            self.msg_q.put(("ERR", str(e)))
+
+    def _poll_queue(self):
+        """主线程：定时检查后台消息"""
+        try:
+            flag, payload = self.msg_q.get_nowait()
+        except queue.Empty:
+            pass
+        else:
+            if flag == "OK":
+                self._refresh_model_list(select_path=payload)
+                self.status_var.set("训练完成！模型已保存")
+                messagebox.showinfo("完成", "模型训练完成")
+            else:
+                self.status_var.set("训练失败")
+                messagebox.showerror("错误", payload)
+            self.use_controls(True)          # 恢复按钮可用
+        finally:
+            self.after(100, self._poll_queue)  # 继续定时轮询
 
     def _start_prediction(self):
         csv_path = self.pred_path_var.get()
-        model_path = self.model_var.get()      # << 从下拉框取得选中模型
+        model_path = self.model_var.get()      # 从下拉框取得选中模型
         if not csv_path:
             messagebox.showwarning("提示", "请先选择预测 CSV 文件")
             return
@@ -416,7 +432,7 @@ class MainView(tk.Tk):
             self.status_var.set("预测中…")
             self.update_idletasks()
 
-            # ③ 传入显式 model_path
+            # 传入显式 model_path
             preds = self.vm.predict_from_csv(csv_path, model_path)
 
             # 显示结果
@@ -456,4 +472,13 @@ class MainView(tk.Tk):
         # 选中新模型，并刷新按钮状态
         self.model_var.set(path)
         self._toggle_predict_btn()
+        
+    def use_controls(self, enable: bool):
+        """统一开启 / 关闭 顶部按钮"""
+        state = tk.NORMAL if enable else tk.DISABLED
+        for child in self.children.values():
+            if isinstance(child, ttk.Frame):
+                for widget in child.winfo_children():
+                    if isinstance(widget, ttk.Button):
+                        widget.configure(state=state)
 

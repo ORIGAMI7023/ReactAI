@@ -67,12 +67,12 @@ class MainView(tk.Tk):
         ttk.Button(btn_frame, text="加载模型文件",
            command=self._choose_model_file).grid(row=2, column=2, padx=5)
 
-        # ====== 2. 状态显示 ======
+        # 状态显示
         self.status_var = tk.StringVar(value="欢迎使用 ReactAI")
         ttk.Label(self, textvariable=self.status_var,
                   foreground="blue").pack(anchor="w", padx=12, pady=4)
 
-        # ====== 3. 结果表格区 ======
+        # 结果表格区
         self.tree = ttk.Treeview(self, columns=("idx", "pred"), show="headings")
         self.tree.heading("idx", text="Index")
         self.tree.heading("pred", text="Predicted Yield")
